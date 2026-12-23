@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#efe3cf">
+<title>UPTOWN — freight for the town above you</title>
+<meta name="description" content="A browser game about a truck, a house, and a town that is directly above you. The faster you go, the lighter you are.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ============ LOADING ============ -->
+<div id="boot" class="screen">
+  <div class="boot-inner">
+    <div class="boot-word">UPTOWN</div>
+    <div class="boot-bar"><i id="bootfill"></i></div>
+    <div class="boot-note" id="bootnote">paving the ring</div>
+  </div>
+</div>
+
+<!-- ============ TITLE ============ -->
+<div id="menu" class="screen hidden">
+  <div class="menu-wrap">
+    <header class="masthead">
+      <div class="stamp">FR E I G H T &nbsp;C O.</div>
+      <h1>UPTOWN</h1>
+      <p class="dek">A haulage company for the town directly above you.<br>
+        <em>The faster you go, the lighter you are.</em></p>
+    </header>
+
+    <div class="menu-actions">
+      <button id="playbtn" class="btn btn-primary" type="button">
+        <span class="btn-label">START THE RUN</span>
+        <span class="btn-sub">job 1 &middot; a house for the Hardys</span>
+      </button>
+      <button id="soundbtn" class="btn btn-ghost" type="button" aria-pressed="false">SOUND: OFF</button>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl"><b>W</b> throttle</div>
+      <div class="ctrl"><b>S</b> brake</div>
+      <div class="ctrl"><b>A D</b> steer</div>
+      <div class="ctrl"><b>SPACE</b> spin &mdash; weigh double</div>
+      <div class="ctrl"><b>R</b> restart</div>
+      <div class="ctrl"><b>M</b> mute</div>
+    </div>
+
+    <footer class="menu-foot">
+      <span>drive fast &middot; lift off &middot; land on the ceiling</span>
+      <span id="bestline">no deliveries on record</span>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ BRIEFING CARD ============ -->
+<div id="card" class="card hidden">
+  <div class="card-inner">
+    <div class="card-kicker" id="cardKicker">JOB 01</div>
+    <div class="card-line" id="cardLine1">A HOUSE FOR THE HARDYS</div>
+    <div class="card-line dim" id="cardLine2">THE TOWN ABOVE YOU IS THE DROP-OFF</div>
+    <div class="card-tip" id="cardTip">hold <b>SPACE</b> to stay heavy &middot; let go to float</div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="hud-job" id="hudJob">JOB 01 &mdash; THE HARDYS</div>
+      <div class="hud-clock"><span id="clock">03:00</span><span class="hud-clock-sub">to Uptown</span></div>
+    </div>
+    <div class="hud-right">
+      <div class="gauge">
+        <div class="gauge-label">WEIGHT</div>
+        <div class="gauge-track"><i id="weightbar"></i><span class="gauge-mark"></span></div>
+        <div class="gauge-value"><span id="weightval">1.00</span><small id="weightstate">planted</small></div>
+      </div>
+      <div class="speedo">
+        <div class="speedo-num"><span id="speednum">0</span><small>KM/H</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="cargo">
+      <div class="cargo-label">THE HOUSE</div>
+      <div class="cargo-track"><i id="cargobar"></i></div>
+      <div class="cargo-pct"><span id="cargopct">100</span>%</div>
+    </div>
+    <div class="hint" id="hint">hold SPACE to stay on the road</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="crosshair" id="targetmark"><span></span>UPTOWN</div>
+</div>
+
+<!-- ============ RESULT ============ -->
+<div id="result" class="screen hidden">
+  <div class="result-inner">
+    <div class="result-kicker" id="resKicker">DELIVERED</div>
+    <h2 id="resTitle">The Hardys are in.</h2>
+    <p id="resBody">House intact. Nobody saw you cry.</p>
+    <div class="result-stats">
+      <div><span id="resTime">0:00</span><small>on the clock</small></div>
+      <div><span id="resCond">100%</span><small>house condition</small></div>
+      <div><span id="resAir">0.0s</span><small>in the air</small></div>
+    </div>
+    <div class="result-actions">
+      <button id="againbtn" class="btn btn-primary" type="button"><span class="btn-label">NEXT JOB</span><span class="btn-sub" id="againSub">job 2</span></button>
+      <button id="menubtn" class="btn btn-ghost" type="button">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOUCH ============ -->
+<div id="touch" class="hidden">
+  <div class="t-left">
+    <button class="tbtn" id="tleft" aria-label="steer left">&#9664;</button>
+    <button class="tbtn" id="tright" aria-label="steer right">&#9654;</button>
+  </div>
+  <div class="t-right">
+    <button class="tbtn t-big" id="tbrake" aria-label="brake">BRAKE</button>
+    <button class="tbtn t-big" id="tspin" aria-label="spin">SPIN</button>
+    <button class="tbtn t-big t-go" id="tgas" aria-label="throttle">GO</button>
+  </div>
+</div>
+
+<div id="fatal" class="screen hidden">
+  <div class="result-inner">
+    <div class="result-kicker">STOPPED</div>
+    <h2>WebGL is not starting.</h2>
+    <p id="fatalBody">This needs a browser with WebGL2. Chrome, Safari, Firefox or Edge on a machine built after roughly 2016.</p>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
