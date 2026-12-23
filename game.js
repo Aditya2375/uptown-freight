@@ -1005,8 +1005,12 @@
       var rN = Math.sqrt(truck.pos.x * truck.pos.x + truck.pos.y * truck.pos.y);
       if (gN > rN + 0.7) {
         // drove off an edge. do NOT snap down it, or the truck rides the cliff
-        // face into the Cut instead of jumping.
+        // face into the Cut instead of jumping. light enough and the lip throws
+        // you; heavy and you drop like a brick.
         truck.grounded = false;
+        if (!truck.spin && liftA > G) {
+          truck.vel.addScaledVector(tmpV, -Math.min(KICK * (liftA - G), 30));
+        }
       } else {
         truck.pos.set(gN * Math.cos(thN), gN * Math.sin(thN), truck.pos.z);
       }
