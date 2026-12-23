@@ -1002,7 +1002,14 @@
       truck.pos.addScaledVector(truck.vel, dt);
       var thN = Math.atan2(truck.pos.y, truck.pos.x);
       var gN = groundRadiusAt(thN, truck.pos.z);
-      truck.pos.set(gN * Math.cos(thN), gN * Math.sin(thN), truck.pos.z);
+      var rN = Math.sqrt(truck.pos.x * truck.pos.x + truck.pos.y * truck.pos.y);
+      if (gN > rN + 0.7) {
+        // drove off an edge. do NOT snap down it, or the truck rides the cliff
+        // face into the Cut instead of jumping.
+        truck.grounded = false;
+      } else {
+        truck.pos.set(gN * Math.cos(thN), gN * Math.sin(thN), truck.pos.z);
+      }
 
       // drift adds a little slip speed back into the heading on grip
       truck.wheelSpin += (Math.abs(along) / 0.62) * dt * (truck.spin ? 3.2 : 1);
