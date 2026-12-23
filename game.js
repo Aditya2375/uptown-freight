@@ -68,7 +68,7 @@
     fieldWheat: 0xe2d5ac, fieldOchre: 0xd3c193, fieldPale: 0xccd6b4,
     fieldGreen: 0x8ba36b, fieldRust: 0xc9a97a, rock: 0xb5a894, rockDark: 0x9a8d79,
     water: 0x5f9e9c, waterDeep: 0x3f7d7c, road: 0x6d6a64, roadEdge: 0xcfc4a4,
-    wallA: 0xf0e7d2, wallB: 0xe7dcc2, wallC: 0xf6efe0, wallD: 0xdfd2b6,
+    wallA: 0xe9dfc8, wallB: 0xe7dcc2, wallC: 0xece1c8, wallD: 0xdfd2b6,
     roofA: 0xc46248, roofB: 0xb2543c, roofC: 0xd47a5a, roofSlate: 0x6b6f74,
     timber: 0x6b5236, leafA: 0x6f8447, leafB: 0x5c7440, leafC: 0x86985a,
     truckRed: 0xb8402c, truckCream: 0xf0e7d2, chrome: 0xc8cfd2, tyre: 0x2b2825,
@@ -108,7 +108,7 @@
     t.minFilter = THREE.LinearFilter;
     return t;
   })();
-  scene.fog = new THREE.FogExp2(PAL.haze, 0.0011);
+  scene.fog = new THREE.FogExp2(0xf0e2c9, 0.0021);
 
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.4, 2400);
 
@@ -212,7 +212,7 @@
   }
 
   function fieldColor(u, z) {
-    var fu = Math.floor(u / 27), fz = Math.floor((z + BAND) / 21);
+    var fu = Math.floor(u / 13), fz = Math.floor((z + BAND) / 10.5);
     var hsh = Math.abs(Math.sin(fu * 12.9898 + fz * 78.233) * 43758.5453) % 1;
     if (hsh < 0.20) return PAL.fieldWheat;
     if (hsh < 0.36) return PAL.fieldOchre;
@@ -246,12 +246,12 @@
         var az = Math.abs(z);
         // farmland: one colour per field, with a plough grain inside each one
         c.setHex(fieldColor(u, z));
-        var fu = u / 27, fz = (z + BAND) / 21;
-        var grain = 0.5 + 0.5 * Math.sin(fu * 46 + Math.sin(fz * 9) * 2.2);
+        var fu = u / 13, fz = (z + BAND) / 10.5;
+        var grain = 0.5 + 0.5 * Math.sin(fu * 34 + Math.sin(fz * 7) * 2.6);
         c.offsetHSL(0, -0.04 + grain * 0.05, -0.035 + grain * 0.055);
         // hedged boundary between fields
         var edge = Math.min(Math.abs(fu - Math.round(fu)), Math.abs(fz - Math.round(fz)));
-        if (edge < 0.045) c.lerp(tmp.setHex(PAL.fieldGreen), 0.55);
+        if (edge < 0.05) c.lerp(tmp.setHex(PAL.fieldGreen), 0.6);
         // verge along the road
         var verge = 1 - smoothstep(ROAD_HALF, 15, az);
         c.lerp(tmp.setHex(PAL.grassB), verge * 0.85);
@@ -586,9 +586,9 @@
       var clump = Math.sin(u * 0.09 + 1.2) * Math.cos(z * 0.11 - 0.4);
       if (clump < 0.30 && rnd() < 0.78) continue;
       // trees line the field boundaries, which is what a real valley looks like
-      var fu2 = u / 27, fz2 = (z + BAND) / 21;
+      var fu2 = u / 13, fz2 = (z + BAND) / 10.5;
       var edge2 = Math.min(Math.abs(fu2 - Math.round(fu2)), Math.abs(fz2 - Math.round(fz2)));
-      if (edge2 > 0.06 && rnd() < 0.55) continue;
+      if (edge2 > 0.07 && rnd() < 0.55) continue;
       addTree(th, z, rnd);
       n++;
     }
@@ -1198,8 +1198,8 @@
     camera.position.lerp(camPos, 1 - Math.exp(-9 * dt));
 
     camLook.copy(truck.pos)
-      .addScaledVector(truck.fwd, 11)
-      .addScaledVector(truck.up, 3.6);
+      .addScaledVector(truck.fwd, 16)
+      .addScaledVector(truck.up, 1.2);
     camera.up.copy(camUp);
     camera.lookAt(camLook);
 
