@@ -226,6 +226,7 @@
     var count = (NT + 1) * (NZ + 1);
     var pos = new Float32Array(count * 3);
     var col = new Float32Array(count * 3);
+    var uvs = new Float32Array(count * 2);
     var idx = new Uint32Array(NT * NZ * 6);
     var c = new THREE.Color(), tmp = new THREE.Color();
     var rnd = mulberry32(90210);
@@ -239,6 +240,7 @@
         var r = R - heightAt(th, z);
         var k = p * 3;
         pos[k] = r * ct; pos[k + 1] = r * st; pos[k + 2] = z;
+        uvs[p * 2] = u / 9; uvs[p * 2 + 1] = z / 9;
         var az = Math.abs(z);
         // farmland: one colour per field, with a plough grain inside each one
         c.setHex(fieldColor(u, z));
@@ -247,7 +249,7 @@
         c.offsetHSL(0, -0.02, -0.05 + cellHash * 0.10);
         // hedged boundary between fields
         var edge = Math.min(Math.abs(fu - Math.round(fu)), Math.abs(fz - Math.round(fz)));
-        if (edge < 0.05) c.lerp(tmp.setHex(PAL.fieldGreen), 0.6);
+        if (edge < 0.09) c.lerp(tmp.setHex(0x6f8a52), 0.72);
         // verge along the road
         var verge = 1 - smoothstep(ROAD_HALF, 15, az);
         c.lerp(tmp.setHex(PAL.grassB), verge * 0.85);
@@ -275,9 +277,13 @@
     }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeVertexNormals();
-    var mesh = new THREE.Mesh(geo, toonMat(0xffffff, { vertexColors: true }));
+    var terrMat = toonMat(0xffffff, { vertexColors: true });
+    terrMat.map = groundTex;
+    terrMat.map.wrapS = terrMat.map.wrapT = THREE.RepeatWrapping;
+    var mesh = new THREE.Mesh(geo, terrMat);
     mesh.receiveShadow = true;
     scene.add(mesh);
     return mesh;
@@ -295,6 +301,19 @@
     if (opts && opts.wrapT) { t.wrapT = THREE.RepeatWrapping; }
     return t;
   }
+
+  var groundTex = canvasTex(128, 128, function (g, w, h) {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 5200; i++) {
+      var v = Math.random();
+      g.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(120,110,80,' + (0.05 + Math.random() * 0.14) + ')';
+      var sz = 1 + Math.random() * 2.4;
+      g.fillRect(Math.random() * w, Math.random() * h, sz, sz);
+    }
+    // faint plough lines
+    g.strokeStyle = 'rgba(120,110,80,0.07)'; g.lineWidth = 1;
+    for (var y = 0; y < h; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  }, { repeat: [1, 1] });
 
   var roadTex = canvasTex(128, 256, function (g, w, h) {
     g.fillStyle = '#6f6b64'; g.fillRect(0, 0, w, h);
@@ -451,7 +470,7 @@
     g.computeVertexNormals();
     return g;
   })();
-  var blobGeo = new THREE.IcosahedronGeometry(1, 0);
+  var blobGeo = new THREE.IcosahedronGeometry(1, 1);   // rounder canopy
   var coneGeo = new THREE.ConeGeometry(1, 1, 7);
   var cylGeo = new THREE.CylinderGeometry(1, 1, 1, 10);
   cylGeo.translate(0, 0.5, 0);   // sit on the ground, not through it
@@ -474,13 +493,16 @@
     leafB: new Batch(blobGeo, toonMat(PAL.leafB, { flat: true })),
     leafC: new Batch(blobGeo, toonMat(PAL.leafC, { flat: true })),
     pine: new Batch(coneGeo, toonMat(PAL.leafB, { flat: true })),
+    leafTop: new Batch(blobGeo, toonMat(0xa9bd77, { flat: true })),
     pole: new Batch(cylGeo, toonMat(PAL.timber)),
     arm: new Batch(boxGeo, toonMat(PAL.timber)),
     bale: new Batch(baleGeo, toonMat(0xffffff, { flat: true })),
     cowW: new Batch(boxGeo, toonMat(PAL.cowWhite)),
     cowB: new Batch(boxGeo, toonMat(PAL.cowBlack)),
     stone: new Batch(boxGeo, toonMat(PAL.stone, { flat: true })),
-    hedge: new Batch(boxGeo, toonMat(PAL.leafB, { flat: true }))
+    hedge: new Batch(boxGeo, toonMat(PAL.leafB, { flat: true })),
+    chimney: new Batch(boxGeo, toonMat(PAL.roofB, { flat: true })),
+    fence: new Batch(boxGeo, toonMat(PAL.wallD, { flat: true }))
   };
   B.bale.mat = new THREE.MeshToonMaterial({ map: hayTex, gradientMap: rampTex });
 
@@ -502,6 +524,20 @@
     var up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
     rp.addScaledVector(up, hgt);
     roofBatches[Math.floor(rnd() * 4)].add(rp, q, new THREE.Vector3(w * 1.12, roofH, d * 1.08));
+    // chimney on the bigger ones
+    if (rnd() < 0.55) {
+      var chimP = rp.clone().addScaledVector(up, roofH * 0.75);
+      var rightV = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      chimP.addScaledVector(rightV, (rnd() - 0.5) * w * 0.5);
+      B.chimney.add(chimP, q, new THREE.Vector3(0.55 * s, roofH * 0.95, 0.55 * s));
+    }
+    // a short fence in front of some of them
+    if (rnd() < 0.4) {
+      var fwdF = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+      var rightF = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      var fp = p.clone().addScaledVector(fwdF, d * 0.62).addScaledVector(up, 0.42);
+      B.fence.add(fp, q, new THREE.Vector3(w * 0.9, 0.8, 0.12));
+    }
     // windows on the road-facing side
     var nWin = 1 + Math.floor(rnd() * 3);
     for (var i = 0; i < nWin; i++) {
@@ -523,14 +559,17 @@
       var cp = p.clone().addScaledVector(up, 3.1 * s);
       B.pine.add(cp, q, new THREE.Vector3(1.45 * s, 4.2 * s, 1.45 * s));
     } else {
-      B.trunk.add(p, q, new THREE.Vector3(0.22 * s, 2.3 * s, 0.22 * s));
-      var bp = p.clone().addScaledVector(up, 3.0 * s);
+      B.trunk.add(p, q, new THREE.Vector3(0.2 * s, 2.3 * s, 0.2 * s));
+      var bp = p.clone().addScaledVector(up, 2.95 * s);
       var batch = rnd() < 0.34 ? B.leafA : (rnd() < 0.5 ? B.leafB : B.leafC);
-      batch.add(bp, q, new THREE.Vector3(2.0 * s, 1.75 * s, 2.0 * s));
+      // a dark mass with a lighter crown sitting on it, so the canopy has two tones
+      batch.add(bp, q, new THREE.Vector3(2.05 * s, 1.7 * s, 2.05 * s));
+      B.leafTop.add(bp.clone().addScaledVector(up, 0.85 * s), q,
+        new THREE.Vector3(1.45 * s, 1.15 * s, 1.45 * s));
       if (rnd() < 0.45) {
         var right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-        var bp2 = bp.clone().addScaledVector(right, 1.05 * s).addScaledVector(up, -0.55 * s);
-        batch.add(bp2, q, new THREE.Vector3(1.25 * s, 1.1 * s, 1.25 * s));
+        var bp2 = bp.clone().addScaledVector(right, 1.1 * s).addScaledVector(up, -0.5 * s);
+        batch.add(bp2, q, new THREE.Vector3(1.3 * s, 1.1 * s, 1.3 * s));
       }
     }
   }
@@ -572,7 +611,7 @@
   (function scatter() {
     var rnd = mulberry32(777);
     var n = 0, guard = 0;
-    while (n < 620 && guard < 20000) {
+    while (n < 460 && guard < 20000) {
       guard++;
       var th = rnd() * Math.PI * 2;
       var z = (rnd() - 0.5) * 2 * (BAND - 6);
@@ -1161,6 +1200,7 @@
 
   // ================================================================= camera ==
   var camUp = new THREE.Vector3(0, 0, 1);
+  var outroT = 0;
   var camPos = new THREE.Vector3();
   var camLook = new THREE.Vector3();
   var shake = 0;
@@ -1168,7 +1208,7 @@
 
   function updateCamera(dt) {
     var upTarget = tmpV.copy(truck.up).normalize();
-    camUp.lerp(upTarget, 1 - Math.exp(-4.2 * dt)).normalize();
+    camUp.lerp(upTarget, 1 - Math.exp(-3.0 * dt)).normalize();
 
     if (state === 'menu' || state === 'boot') {
       menuT += dt * 0.020;
@@ -1198,6 +1238,7 @@
       back += 6.5; high += 3.2;
       lookFwd = 30; lookUp = 11;
     }
+    if (state === 'outro') { back += 11; high += 6; lookFwd = 6; lookUp = 5; }
     camPos.copy(truck.pos)
       .addScaledVector(truck.fwd, -back)
       .addScaledVector(truck.up, high);
@@ -1448,10 +1489,18 @@
   }
 
   var delivered = false;
+  var pending = null;
   function deliver() {
     if (delivered) return;
     delivered = true;
-    state = 'result';
+    // let the world finish turning over before the card covers it
+    state = 'outro';
+    outroT = 2.6;
+    pending = true;
+    showResultCard();
+  }
+
+  function showResultCard() {
     var cond = Math.round(truck.integrity);
     var key = String(jobIndex + 1);
     var rec = best[key];
@@ -1467,7 +1516,6 @@
     el.resTime.textContent = fmt(runTime);
     el.resCond.textContent = cond + '%';
     el.resAir.textContent = truck.airTime.toFixed(1) + 's';
-    el.result.classList.remove('hidden');
     el.touch.classList.add('hidden');
     var next = jobIndex + 1;
     if (next < JOBS.length) {
@@ -1478,6 +1526,11 @@
       el.againSub.parentElement.dataset.mode = 'loop';
     }
     if (window.__sfx) window.__sfx.horn();
+  }
+
+  function openResult() {
+    el.result.classList.remove('hidden');
+    pending = null;
   }
 
   function fail(why) {
@@ -1524,10 +1577,10 @@
 
     readInput();
 
-    if (state === 'play' || state === 'brief') {
+    if (state === 'play' || state === 'brief' || state === 'outro') {
       if (!window.__pause) { acc += dt; }
       var steps = 0;
-      var liveInput = state === 'play' ? input : { throttle: false, brake: true, steer: 0, spin: true };
+      var liveInput = state === 'play' ? input : { throttle: false, brake: true, steer: 0, spin: false };
       while (!window.__pause && acc >= PHYS_DT && steps < 8) {
         stepPhysics(PHYS_DT, liveInput);
         acc -= PHYS_DT;
@@ -1552,6 +1605,11 @@
       acc += dt;
       var s2 = 0;
       while (acc >= PHYS_DT && s2 < 4) { stepPhysics(PHYS_DT, { throttle: false, brake: true, steer: 0, spin: true }); acc -= PHYS_DT; s2++; }
+    }
+
+    if (state === 'outro') {
+      outroT -= dt;
+      if (outroT <= 0) { state = 'result'; if (pending) openResult(); }
     }
 
     // visuals
