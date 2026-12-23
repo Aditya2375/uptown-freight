@@ -92,19 +92,19 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 0.92;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(PAL.haze);
-  scene.fog = new THREE.FogExp2(PAL.haze, 0.0023);
+  scene.fog = new THREE.FogExp2(PAL.haze, 0.0015);
 
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.4, 2400);
 
   // ------------------------------------------------------------------ light --
-  var hemi = new THREE.HemisphereLight(0xfff0d4, 0x6d7a4c, 0.66);
+  var hemi = new THREE.HemisphereLight(0xfff0d4, 0x5c6a3e, 0.42);
   scene.add(hemi);
 
-  var sun = new THREE.DirectionalLight(0xfff4dc, 1.5);
+  var sun = new THREE.DirectionalLight(0xfff2d0, 1.28);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
@@ -118,12 +118,12 @@
   scene.add(sun);
   scene.add(sun.target);
 
-  var rim = new THREE.DirectionalLight(0xd8e4ef, 0.4);
+  var rim = new THREE.DirectionalLight(0xc8d8e8, 0.3);
   scene.add(rim);
 
   // ------------------------------------------------------------- toon ramp --
   var rampTex = (function () {
-    var steps = new Uint8Array([70, 128, 190, 244]);
+    var steps = new Uint8Array([38, 92, 148, 202]);
     var t = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
     t.minFilter = THREE.NearestFilter;
     t.magFilter = THREE.NearestFilter;
@@ -272,7 +272,7 @@
   }
 
   var roadTex = canvasTex(128, 256, function (g, w, h) {
-    g.fillStyle = '#6b6862'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5d5a55'; g.fillRect(0, 0, w, h);
     // asphalt grain
     for (var i = 0; i < 2600; i++) {
       var a = Math.random() * 0.10;
@@ -657,7 +657,7 @@
     var g = new THREE.Group();
     var red = toonMat(PAL.truckRed);
     var cream = toonMat(PAL.truckCream);
-    var chrome = new THREE.MeshToonMaterial({ color: PAL.chrome, gradientMap: rampTex, metalness: 0 });
+    var chrome = new THREE.MeshToonMaterial({ color: PAL.chrome, gradientMap: rampTex });
     var dark = toonMat(PAL.tyre);
     var glass = new THREE.MeshToonMaterial({ color: 0x5d6f73, gradientMap: rampTex });
 
@@ -1122,9 +1122,11 @@
       menuT += dt * 0.055;
       var th = DEPOT_TH + menuT % (Math.PI * 2);
       var z = 26 * Math.sin(menuT * 1.7);
-      var p = groundPoint(th, z, 6.5);
+      var p = groundPoint(th, z, 0);
       var ct = Math.cos(th), st = Math.sin(th);
-      camPos.copy(p).addScaledVector(new THREE.Vector3(-st, ct, 0), 26).addScaledVector(new THREE.Vector3(ct, st, 0), 6);
+      camPos.copy(p)
+        .addScaledVector(new THREE.Vector3(-st, ct, 0), 34)
+        .addScaledVector(new THREE.Vector3(-ct, -st, 0), 13);
       camera.position.lerp(camPos, 1 - Math.exp(-2.4 * dt));
       var look = groundPoint(th + 0.42, z * 0.4, 12);
       camLook.lerp(look, 1 - Math.exp(-2.4 * dt));
@@ -1136,8 +1138,8 @@
     }
 
     var sp = truck.vel.length();
-    var back = 12.2 + sp * 0.055;
-    var high = 4.6 + sp * 0.012;
+    var back = 15.5 + sp * 0.06;
+    var high = 6.6 + sp * 0.014;
     if (!truck.grounded) { back += 3.6; high += 1.4; }
     camPos.copy(truck.pos)
       .addScaledVector(truck.fwd, -back)
