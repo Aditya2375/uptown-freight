@@ -88,22 +88,21 @@
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  if ('outputEncoding' in renderer) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(PAL.haze);
-  scene.fog = new THREE.FogExp2(PAL.haze, 0.0015);
+  scene.fog = new THREE.FogExp2(PAL.haze, 0.0011);
 
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.4, 2400);
 
   // ------------------------------------------------------------------ light --
-  var hemi = new THREE.HemisphereLight(0xffeed2, 0x55613a, 0.34);
+  var hemi = new THREE.HemisphereLight(0xffeed2, 0x4d5934, 0.30);
   scene.add(hemi);
 
-  var sun = new THREE.DirectionalLight(0xfff2d0, 0.92);
+  var sun = new THREE.DirectionalLight(0xfff2d0, 1.05);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
