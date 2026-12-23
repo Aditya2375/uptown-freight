@@ -160,7 +160,7 @@
     h *= smoothstep(8.6, 33, az);
     h += Math.pow(smoothstep(40, BAND, az), 1.7) * 31;
     var g = Math.exp(-Math.pow((angDiff(th, GORGE_TH) * R) / 16.5, 2));
-    h -= 16.5 * g * (1 - smoothstep(0, 34, az) * 0.45);
+    h -= 16.5 * g * smoothstep(ROAD_HALF + 0.3, ROAD_HALF + 6.5, az);
 
     // the Cut: a chasm clean across the valley. jump it or lose the load.
     var dc = Math.abs(angDiff(th, CUT_TH));
@@ -623,7 +623,7 @@
     for (var i = -nArch; i <= nArch; i++) {
       var th = GORGE_TH + (i / nArch) * span * 0.62 / R;
       // piers, from the deck down to the gorge floor
-      var floorR = R - heightAt(th, 0);
+      var floorR = R - heightAt(th, ROAD_HALF + 8);
       var deckR = R - 0.4;
       var height = floorR - deckR;
       if (height < 2) continue;
@@ -878,9 +878,7 @@
   };
 
   function groundRadiusAt(th, z) {
-    var t = R - heightAt(th, z);
-    if (Math.abs(z) <= ROAD_HALF + 1.0 && t > R + 1.2) return R - 0.06;
-    return t;
+    return R - heightAt(th, z);
   }
 
   function speed() { return truck.vel.length(); }
