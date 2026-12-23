@@ -1059,7 +1059,8 @@
 
       // steering
       var turn = 1.5 * (0.22 + 0.78 * grip) / (1 + Math.abs(along) * 0.032);
-      var yaw = input.steer * turn * dt;
+      // truck.up points inward here, so ground yaw must oppose the input sign.
+      var yaw = -input.steer * turn * dt;
       if (yaw) {
         truck.fwd.applyAxisAngle(truck.up, yaw).normalize();
         truck.right.crossVectors(truck.fwd, truck.up).normalize();
