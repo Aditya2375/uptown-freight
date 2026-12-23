@@ -928,6 +928,7 @@
   var acc = 0;
 
   function stepPhysics(dt, input) {
+    truck.spin = !!input.spin;
     var th = Math.atan2(truck.pos.y, truck.pos.x);
     var z = truck.pos.z;
     var rad = Math.sqrt(truck.pos.x * truck.pos.x + truck.pos.y * truck.pos.y);
@@ -1466,10 +1467,10 @@
     readInput();
 
     if (state === 'play' || state === 'brief') {
-      acc += dt;
+      if (!window.__pause) { acc += dt; }
       var steps = 0;
       var liveInput = state === 'play' ? input : { throttle: false, brake: true, steer: 0, spin: true };
-      while (acc >= PHYS_DT && steps < 8) {
+      while (!window.__pause && acc >= PHYS_DT && steps < 8) {
         stepPhysics(PHYS_DT, liveInput);
         acc -= PHYS_DT;
         steps++;
