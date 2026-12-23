@@ -211,16 +211,12 @@
     return out;
   }
 
+  // farmland: six distinct tones so the ground reads as fields, not a surface
+  var FIELD_TONES = [0xcbb867, 0x9fb073, 0x7f9a5e, 0xd8c793, 0xb6c48b, 0xa8a06a];
   function fieldColor(u, z) {
     var fu = Math.floor(u / 13), fz = Math.floor((z + BAND) / 10.5);
     var hsh = Math.abs(Math.sin(fu * 12.9898 + fz * 78.233) * 43758.5453) % 1;
-    if (hsh < 0.20) return PAL.fieldWheat;
-    if (hsh < 0.36) return PAL.fieldOchre;
-    if (hsh < 0.50) return PAL.fieldPale;
-    if (hsh < 0.64) return PAL.grassC;
-    if (hsh < 0.80) return PAL.fieldGreen;
-    if (hsh < 0.90) return PAL.grassA;
-    return PAL.fieldRust;
+    return FIELD_TONES[Math.floor(hsh * FIELD_TONES.length) % FIELD_TONES.length];
   }
 
   // ---------------------------------------------------------- terrain mesh --
@@ -248,7 +244,7 @@
         c.setHex(fieldColor(u, z));
         var fu = u / 13, fz = (z + BAND) / 10.5;
         var cellHash = Math.abs(Math.sin(Math.floor(fu) * 27.13 + Math.floor(fz) * 51.7) * 971.3) % 1;
-        c.offsetHSL(0, -0.02, -0.055 + cellHash * 0.11);
+        c.offsetHSL(0, -0.02, -0.05 + cellHash * 0.10);
         // hedged boundary between fields
         var edge = Math.min(Math.abs(fu - Math.round(fu)), Math.abs(fz - Math.round(fz)));
         if (edge < 0.05) c.lerp(tmp.setHex(PAL.fieldGreen), 0.6);
