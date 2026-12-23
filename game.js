@@ -64,9 +64,9 @@
 
   // ------------------------------------------------------------------ art --
   var PAL = {
-    haze: 0xe9dcc4, grassA: 0x9fae6b, grassB: 0x8b9c5c, grassC: 0xb3bd7e,
+    haze: 0xe9dcc4, grassA: 0x8e9d5c, grassB: 0x7a8a4e, grassC: 0xa3ad6e,
     fieldWheat: 0xd9c489, fieldOchre: 0xc9ab6a, fieldPale: 0xcfd39a,
-    fieldGreen: 0x7e9256, fieldRust: 0xbf9a63, rock: 0xa89a83, rockDark: 0x8d7f6b,
+    fieldGreen: 0x6d8148, fieldRust: 0xa8854f, rock: 0xa89a83, rockDark: 0x8d7f6b,
     water: 0x5f9e9c, waterDeep: 0x3f7d7c, road: 0x6d6a64, roadEdge: 0xcfc4a4,
     wallA: 0xf0e7d2, wallB: 0xe7dcc2, wallC: 0xf6efe0, wallD: 0xdfd2b6,
     roofA: 0xb8533c, roofB: 0xa34633, roofC: 0xc76a4a, roofSlate: 0x6b6f74,
@@ -91,8 +91,7 @@
   if ('outputEncoding' in renderer) renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMapping = THREE.NoToneMapping;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(PAL.haze);
@@ -101,10 +100,10 @@
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.4, 2400);
 
   // ------------------------------------------------------------------ light --
-  var hemi = new THREE.HemisphereLight(0xfff0d4, 0x5c6a3e, 0.42);
+  var hemi = new THREE.HemisphereLight(0xffeed2, 0x55613a, 0.34);
   scene.add(hemi);
 
-  var sun = new THREE.DirectionalLight(0xfff2d0, 1.28);
+  var sun = new THREE.DirectionalLight(0xfff2d0, 0.92);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
@@ -118,7 +117,7 @@
   scene.add(sun);
   scene.add(sun.target);
 
-  var rim = new THREE.DirectionalLight(0xc8d8e8, 0.3);
+  var rim = new THREE.DirectionalLight(0xc8d8e8, 0.16);
   scene.add(rim);
 
   // ------------------------------------------------------------- toon ramp --
@@ -1119,16 +1118,16 @@
     camUp.lerp(upTarget, 1 - Math.exp(-4.2 * dt)).normalize();
 
     if (state === 'menu' || state === 'boot') {
-      menuT += dt * 0.055;
+      menuT += dt * 0.020;
       var th = DEPOT_TH + menuT % (Math.PI * 2);
-      var z = 26 * Math.sin(menuT * 1.7);
-      var p = groundPoint(th, z, 0);
+      var z = 10 * Math.sin(menuT * 1.3);
+      var p = groundPoint(th, 0, 7);
       var ct = Math.cos(th), st = Math.sin(th);
       camPos.copy(p)
-        .addScaledVector(new THREE.Vector3(-st, ct, 0), 34)
-        .addScaledVector(new THREE.Vector3(-ct, -st, 0), 13);
+        .addScaledVector(new THREE.Vector3(-st, ct, 0), -16)
+        .addScaledVector(new THREE.Vector3(0, 0, 1), z * 0.5);
       camera.position.lerp(camPos, 1 - Math.exp(-2.4 * dt));
-      var look = groundPoint(th + 0.42, z * 0.4, 12);
+      var look = groundPoint(th + 0.75, 0, 30);
       camLook.lerp(look, 1 - Math.exp(-2.4 * dt));
       camera.up.copy(new THREE.Vector3(-ct, -st, 0));
       camera.lookAt(camLook);
