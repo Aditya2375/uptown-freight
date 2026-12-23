@@ -1507,7 +1507,7 @@
 
     // sun follows the truck so shadows stay tight
     var nrm = tmpV3.copy(truck.up).multiplyScalar(-1);
-    sun.position.copy(truck.pos).addScaledVector(nrm, 70).addScaledVector(truck.fwd, 26);
+    sun.position.copy(truck.pos).addScaledVector(nrm, 52).addScaledVector(truck.fwd, 62);
     sun.target.position.copy(truck.pos);
     sun.target.updateMatrixWorld();
     rim.position.copy(truck.pos).addScaledVector(nrm, 40).addScaledVector(truck.fwd, -50);
@@ -1577,5 +1577,23 @@
   }, 110);
 
   requestAnimationFrame(function (t) { last = t; frame(t); });
-  window.__uptown = { truck: truck, get state() { return state; }, jobs: JOBS, startJob: startJob, camera: camera, scene: scene };
+  window.__uptown = {
+    truck: truck, get state() { return state; }, jobs: JOBS, startJob: startJob,
+    camera: camera, scene: scene, pad: padCenter, R: R,
+    sim: function (secs, inp) {
+      var n = Math.round(secs / PHYS_DT), out = [];
+      inp = inp || { throttle: false, brake: false, steer: 0, spin: false };
+      for (var i = 0; i < n; i++) {
+        stepPhysics(PHYS_DT, inp);
+        if (i % 30 === 0) out.push({
+          t: +(i * PHYS_DT).toFixed(1),
+          th: +Math.atan2(truck.pos.y, truck.pos.x).toFixed(2),
+          kmh: Math.round(truck.vel.length() * 3.6),
+          g: truck.grounded, hp: Math.round(truck.integrity),
+          r: Math.round(Math.sqrt(truck.pos.x * truck.pos.x + truck.pos.y * truck.pos.y))
+        });
+      }
+      return out;
+    }
+  };
 })();
