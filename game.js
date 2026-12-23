@@ -64,9 +64,9 @@
 
   // ------------------------------------------------------------------ art --
   var PAL = {
-    haze: 0xe9dcc4, grassA: 0x8e9d5c, grassB: 0x7a8a4e, grassC: 0xa3ad6e,
-    fieldWheat: 0xd9c489, fieldOchre: 0xc9ab6a, fieldPale: 0xcfd39a,
-    fieldGreen: 0x6d8148, fieldRust: 0xa8854f, rock: 0xa89a83, rockDark: 0x8d7f6b,
+    haze: 0xe8dcc6, grassA: 0xa8b98a, grassB: 0x93a678, grassC: 0xbcc9a2,
+    fieldWheat: 0xe2d5ac, fieldOchre: 0xd3c193, fieldPale: 0xccd6b4,
+    fieldGreen: 0x8ba36b, fieldRust: 0xc9a97a, rock: 0xb5a894, rockDark: 0x9a8d79,
     water: 0x5f9e9c, waterDeep: 0x3f7d7c, road: 0x6d6a64, roadEdge: 0xcfc4a4,
     wallA: 0xf0e7d2, wallB: 0xe7dcc2, wallC: 0xf6efe0, wallD: 0xdfd2b6,
     roofA: 0xc46248, roofB: 0xb2543c, roofC: 0xd47a5a, roofSlate: 0x6b6f74,
@@ -93,7 +93,21 @@
   renderer.toneMapping = THREE.NoToneMapping;
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(PAL.haze);
+  scene.background = (function () {
+    var cv = document.createElement('canvas');
+    cv.width = 4; cv.height = 256;
+    var g = cv.getContext('2d');
+    var grd = g.createLinearGradient(0, 0, 0, 256);
+    grd.addColorStop(0.00, '#b9cbdb');
+    grd.addColorStop(0.34, '#d6ddda');
+    grd.addColorStop(0.62, '#eddfc6');
+    grd.addColorStop(1.00, '#f6ead2');
+    g.fillStyle = grd; g.fillRect(0, 0, 4, 256);
+    var t = new THREE.CanvasTexture(cv);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearFilter;
+    return t;
+  })();
   scene.fog = new THREE.FogExp2(PAL.haze, 0.0011);
 
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.4, 2400);
@@ -230,14 +244,23 @@
         var k = p * 3;
         pos[k] = r * ct; pos[k + 1] = r * st; pos[k + 2] = z;
         var az = Math.abs(z);
+        // farmland: one colour per field, with a plough grain inside each one
         c.setHex(fieldColor(u, z));
-        var verge = 1 - smoothstep(ROAD_HALF, 16, az);
-        c.lerp(tmp.setHex(PAL.grassB), verge * 0.8);
+        var fu = u / 27, fz = (z + BAND) / 21;
+        var grain = 0.5 + 0.5 * Math.sin(fu * 46 + Math.sin(fz * 9) * 2.2);
+        c.offsetHSL(0, -0.04 + grain * 0.05, -0.035 + grain * 0.055);
+        // hedged boundary between fields
+        var edge = Math.min(Math.abs(fu - Math.round(fu)), Math.abs(fz - Math.round(fz)));
+        if (edge < 0.045) c.lerp(tmp.setHex(PAL.fieldGreen), 0.55);
+        // verge along the road
+        var verge = 1 - smoothstep(ROAD_HALF, 15, az);
+        c.lerp(tmp.setHex(PAL.grassB), verge * 0.85);
+        // rock on the valley walls and in the gorge
         var rockF = smoothstep(37, 53, az);
         c.lerp(tmp.setHex(PAL.rock), rockF * 0.88);
         var gorgeF = Math.exp(-Math.pow((angDiff(th, GORGE_TH) * R) / 16.5, 2)) * smoothstep(1, 13, az);
         c.lerp(tmp.setHex(PAL.rockDark), gorgeF * 0.72);
-        var n = 0.93 + rnd() * 0.14;
+        var n = 0.94 + rnd() * 0.12;
         col[k] = c.r * n; col[k + 1] = c.g * n; col[k + 2] = c.b * n;
         p++;
       }
@@ -431,6 +454,7 @@
   var blobGeo = new THREE.IcosahedronGeometry(1, 0);
   var coneGeo = new THREE.ConeGeometry(1, 1, 7);
   var cylGeo = new THREE.CylinderGeometry(1, 1, 1, 10);
+  cylGeo.translate(0, 0.5, 0);   // sit on the ground, not through it
   var baleGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
   baleGeo.rotateZ(Math.PI / 2);
   var discGeo = new THREE.CircleGeometry(1, 40);
@@ -494,19 +518,19 @@
     var p = groundPoint(th, z, 0);
     var up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
     var s = 0.85 + rnd() * 0.9;
-    if (rnd() < 0.26) {
-      B.trunk.add(p, q, new THREE.Vector3(0.22 * s, 2.2 * s, 0.22 * s));
-      var cp = p.clone().addScaledVector(up, 1.5 * s);
-      B.pine.add(cp, q, new THREE.Vector3(1.5 * s, 5.2 * s, 1.5 * s));
+    if (rnd() < 0.22) {
+      B.trunk.add(p, q, new THREE.Vector3(0.18 * s, 1.5 * s, 0.18 * s));
+      var cp = p.clone().addScaledVector(up, 3.1 * s);
+      B.pine.add(cp, q, new THREE.Vector3(1.45 * s, 4.2 * s, 1.45 * s));
     } else {
-      B.trunk.add(p, q, new THREE.Vector3(0.24 * s, 2.6 * s, 0.24 * s));
-      var bp = p.clone().addScaledVector(up, 3.5 * s);
+      B.trunk.add(p, q, new THREE.Vector3(0.22 * s, 2.3 * s, 0.22 * s));
+      var bp = p.clone().addScaledVector(up, 3.0 * s);
       var batch = rnd() < 0.34 ? B.leafA : (rnd() < 0.5 ? B.leafB : B.leafC);
-      batch.add(bp, q, new THREE.Vector3(2.1 * s, 1.9 * s, 2.1 * s));
-      if (rnd() < 0.4) {
+      batch.add(bp, q, new THREE.Vector3(2.0 * s, 1.75 * s, 2.0 * s));
+      if (rnd() < 0.45) {
         var right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-        var bp2 = bp.clone().addScaledVector(right, 1.1 * s).addScaledVector(up, -0.6 * s);
-        batch.add(bp2, q, new THREE.Vector3(1.3 * s, 1.2 * s, 1.3 * s));
+        var bp2 = bp.clone().addScaledVector(right, 1.05 * s).addScaledVector(up, -0.55 * s);
+        batch.add(bp2, q, new THREE.Vector3(1.25 * s, 1.1 * s, 1.25 * s));
       }
     }
   }
@@ -548,7 +572,7 @@
   (function scatter() {
     var rnd = mulberry32(777);
     var n = 0, guard = 0;
-    while (n < 900 && guard < 20000) {
+    while (n < 620 && guard < 20000) {
       guard++;
       var th = rnd() * Math.PI * 2;
       var z = (rnd() - 0.5) * 2 * (BAND - 6);
@@ -560,7 +584,11 @@
       if (Math.abs(angDiff(th, GORGE_TH)) * R < 26) continue;  // keep the gorge clear
       // hedge-ish clumping
       var clump = Math.sin(u * 0.09 + 1.2) * Math.cos(z * 0.11 - 0.4);
-      if (clump < 0.15 && rnd() < 0.62) continue;
+      if (clump < 0.30 && rnd() < 0.78) continue;
+      // trees line the field boundaries, which is what a real valley looks like
+      var fu2 = u / 27, fz2 = (z + BAND) / 21;
+      var edge2 = Math.min(Math.abs(fu2 - Math.round(fu2)), Math.abs(fz2 - Math.round(fz2)));
+      if (edge2 > 0.06 && rnd() < 0.55) continue;
       addTree(th, z, rnd);
       n++;
     }
@@ -1061,7 +1089,7 @@
         truck.vel.addScaledVector(tmpV, -impact);
         truck.grounded = true;
         var onPad = truck.pos.distanceTo(padCenter) < padRadius * 1.02;
-        if (impact > 22) applyDamage(clamp((impact - 22) * 1.8, 0, 45), 'landing');
+        if (impact > 30) applyDamage(clamp((impact - 30) * 1.4, 0, 34), 'landing');
         if (window.__sfx) window.__sfx.thud(clamp(impact / 40, 0.2, 1));
         onLanding(onPad);
       }
@@ -1409,8 +1437,8 @@
 
   function onLanding(onPad) {
     if (state !== 'play') return;
-    if (onPad) { toast('ON THE <span class="hl">PAD</span>', 1400); }
-    else if (truck.airTime > 0.6) { toast('DOWN. NOT ON THE PAD.', 1600); }
+    if (onPad) { deliver(); }
+    else if (truck.airTime > 0.6) { toast('DOWN. NOT ON THE <span class="hl">PAD</span>', 1600); }
   }
 
   var delivered = false;
@@ -1511,7 +1539,7 @@
           fail({ title: 'Uptown closed at six.', body: 'The gate shuts on the dot. You were still on the ring when it did.' });
         }
         var d = truck.pos.distanceTo(padCenter);
-        if (truck.grounded && d < padRadius * 0.92 && truck.vel.length() < 21) deliver();
+        if (truck.grounded && d < padRadius && truck.vel.length() < 26) deliver();
       }
     } else {
       // idle physics so the truck settles
