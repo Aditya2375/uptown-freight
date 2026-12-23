@@ -247,8 +247,8 @@
         // farmland: one colour per field, with a plough grain inside each one
         c.setHex(fieldColor(u, z));
         var fu = u / 13, fz = (z + BAND) / 10.5;
-        var grain = 0.5 + 0.5 * Math.sin(fu * 34 + Math.sin(fz * 7) * 2.6);
-        c.offsetHSL(0, -0.04 + grain * 0.05, -0.035 + grain * 0.055);
+        var cellHash = Math.abs(Math.sin(Math.floor(fu) * 27.13 + Math.floor(fz) * 51.7) * 971.3) % 1;
+        c.offsetHSL(0, -0.02, -0.055 + cellHash * 0.11);
         // hedged boundary between fields
         var edge = Math.min(Math.abs(fu - Math.round(fu)), Math.abs(fz - Math.round(fz)));
         if (edge < 0.05) c.lerp(tmp.setHex(PAL.fieldGreen), 0.6);
@@ -260,7 +260,11 @@
         c.lerp(tmp.setHex(PAL.rock), rockF * 0.88);
         var gorgeF = Math.exp(-Math.pow((angDiff(th, GORGE_TH) * R) / 16.5, 2)) * smoothstep(1, 13, az);
         c.lerp(tmp.setHex(PAL.rockDark), gorgeF * 0.72);
-        var n = 0.94 + rnd() * 0.12;
+        var e2 = 0.7;
+        var gu = (heightAt(th + e2 / R, z) - heightAt(th - e2 / R, z)) / (2 * e2);
+        var gz2 = (heightAt(th, z + e2) - heightAt(th, z - e2)) / (2 * e2);
+        var shade = 1 - Math.min(0.52, Math.sqrt(gu * gu + gz2 * gz2) * 0.40);
+        var n = (0.94 + rnd() * 0.12) * shade;
         col[k] = c.r * n; col[k + 1] = c.g * n; col[k + 2] = c.b * n;
         p++;
       }
@@ -582,6 +586,7 @@
       if (Math.abs(angDiff(th, UPTOWN_TH)) * R < 30 && az < 32) continue;
       var u = th * R;
       if (Math.abs(angDiff(th, GORGE_TH)) * R < 26) continue;  // keep the gorge clear
+      if (Math.abs(angDiff(th, CUT_TH)) * R < 36) continue;    // and the Cut
       // hedge-ish clumping
       var clump = Math.sin(u * 0.09 + 1.2) * Math.cos(z * 0.11 - 0.4);
       if (clump < 0.30 && rnd() < 0.78) continue;
