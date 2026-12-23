@@ -164,7 +164,7 @@
 
     // the Cut: a chasm clean across the valley. jump it or lose the load.
     var dc = Math.abs(angDiff(th, CUT_TH));
-    h -= 95 * (1 - smoothstep(GAP_HALF - 0.06, GAP_HALF + 0.10, dc));
+    h -= 95 * (1 - smoothstep(GAP_HALF - 0.025, GAP_HALF + 0.004, dc));
 
     var flat = 0;
     for (var i = 0; i < TOWNS.length; i++) {
