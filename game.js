@@ -991,6 +991,13 @@
       }
       truck.vel.copy(truck.fwd).multiplyScalar(along).addScaledVector(truck.right, lat);
 
+      // integrate along the surface. without this the speedo climbs and the
+      // truck sits still, which is not a truck.
+      truck.pos.addScaledVector(truck.vel, dt);
+      var thN = Math.atan2(truck.pos.y, truck.pos.x);
+      var gN = groundRadiusAt(thN, truck.pos.z);
+      truck.pos.set(gN * Math.cos(thN), gN * Math.sin(thN), truck.pos.z);
+
       // drift adds a little slip speed back into the heading on grip
       truck.wheelSpin += (Math.abs(along) / 0.62) * dt * (truck.spin ? 3.2 : 1);
 
