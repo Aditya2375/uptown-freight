@@ -1192,15 +1192,20 @@
     var sp = truck.vel.length();
     var back = 16.5 + sp * 0.06;
     var high = 8.4 + sp * 0.016;
-    if (!truck.grounded) { back += 3.6; high += 1.4; }
+    var lookFwd = 16, lookUp = 1.2;
+    if (!truck.grounded) {
+      // in the air, frame the far side of the ring, not the hole below it
+      back += 6.5; high += 3.2;
+      lookFwd = 30; lookUp = 11;
+    }
     camPos.copy(truck.pos)
       .addScaledVector(truck.fwd, -back)
       .addScaledVector(truck.up, high);
     camera.position.lerp(camPos, 1 - Math.exp(-9 * dt));
 
     camLook.copy(truck.pos)
-      .addScaledVector(truck.fwd, 16)
-      .addScaledVector(truck.up, 1.2);
+      .addScaledVector(truck.fwd, lookFwd)
+      .addScaledVector(truck.up, lookUp);
     camera.up.copy(camUp);
     camera.lookAt(camLook);
 
