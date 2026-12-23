@@ -281,8 +281,7 @@
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeVertexNormals();
     var terrMat = toonMat(0xffffff, { vertexColors: true });
-    terrMat.map = groundTex;
-    terrMat.map.wrapS = terrMat.map.wrapT = THREE.RepeatWrapping;
+    terrMat.map = makeGroundTex();
     var mesh = new THREE.Mesh(geo, terrMat);
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -302,7 +301,8 @@
     return t;
   }
 
-  var groundTex = canvasTex(128, 128, function (g, w, h) {
+  function makeGroundTex() {
+    return canvasTex(128, 128, function (g, w, h) {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
     for (var i = 0; i < 5200; i++) {
       var v = Math.random();
@@ -314,6 +314,7 @@
     g.strokeStyle = 'rgba(120,110,80,0.07)'; g.lineWidth = 1;
     for (var y = 0; y < h; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }, { repeat: [1, 1] });
+  }
 
   var roadTex = canvasTex(128, 256, function (g, w, h) {
     g.fillStyle = '#6f6b64'; g.fillRect(0, 0, w, h);
