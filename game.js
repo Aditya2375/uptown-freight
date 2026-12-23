@@ -184,6 +184,10 @@
     var e = 0.45;
     var hu = (heightAt(th + e / R, z) - heightAt(th - e / R, z)) / (2 * e);
     var hz = (heightAt(th, z + e) - heightAt(th, z - e)) / (2 * e);
+    // clamp the tilt. at a cliff edge the true normal goes horizontal, which
+    // collapses the truck's frame and pins it to the spot.
+    var gm = Math.sqrt(hu * hu + hz * hz);
+    if (gm > 0.55) { hu *= 0.55 / gm; hz *= 0.55 / gm; }
     var r = R - heightAt(th, z);
     var ct = Math.cos(th), st = Math.sin(th);
     _n1.set(-hu * ct - r * st / R, -hu * st + r * ct / R, 0);
