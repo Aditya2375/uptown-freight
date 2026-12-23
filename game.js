@@ -69,7 +69,7 @@
     fieldGreen: 0x6d8148, fieldRust: 0xa8854f, rock: 0xa89a83, rockDark: 0x8d7f6b,
     water: 0x5f9e9c, waterDeep: 0x3f7d7c, road: 0x6d6a64, roadEdge: 0xcfc4a4,
     wallA: 0xf0e7d2, wallB: 0xe7dcc2, wallC: 0xf6efe0, wallD: 0xdfd2b6,
-    roofA: 0xb8533c, roofB: 0xa34633, roofC: 0xc76a4a, roofSlate: 0x6b6f74,
+    roofA: 0xc46248, roofB: 0xb2543c, roofC: 0xd47a5a, roofSlate: 0x6b6f74,
     timber: 0x6b5236, leafA: 0x6f8447, leafB: 0x5c7440, leafC: 0x86985a,
     truckRed: 0xb8402c, truckCream: 0xf0e7d2, chrome: 0xc8cfd2, tyre: 0x2b2825,
     hay: 0xd9c489, cowWhite: 0xf2ecdd, cowBlack: 0x33302c, window: 0x8fa6ab,
@@ -99,10 +99,10 @@
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.4, 2400);
 
   // ------------------------------------------------------------------ light --
-  var hemi = new THREE.HemisphereLight(0xffeed2, 0x4d5934, 0.30);
+  var hemi = new THREE.HemisphereLight(0xffeed2, 0x55613a, 0.55);
   scene.add(hemi);
 
-  var sun = new THREE.DirectionalLight(0xfff2d0, 1.05);
+  var sun = new THREE.DirectionalLight(0xfff2d0, 1.9);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
@@ -116,12 +116,12 @@
   scene.add(sun);
   scene.add(sun.target);
 
-  var rim = new THREE.DirectionalLight(0xc8d8e8, 0.16);
+  var rim = new THREE.DirectionalLight(0xc8d8e8, 0.25);
   scene.add(rim);
 
   // ------------------------------------------------------------- toon ramp --
   var rampTex = (function () {
-    var steps = new Uint8Array([38, 92, 148, 202]);
+    var steps = new Uint8Array([70, 132, 192, 235]);
     var t = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
     t.minFilter = THREE.NearestFilter;
     t.magFilter = THREE.NearestFilter;
@@ -270,7 +270,7 @@
   }
 
   var roadTex = canvasTex(128, 256, function (g, w, h) {
-    g.fillStyle = '#5d5a55'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#6f6b64'; g.fillRect(0, 0, w, h);
     // asphalt grain
     for (var i = 0; i < 2600; i++) {
       var a = Math.random() * 0.10;
@@ -1136,8 +1136,8 @@
     }
 
     var sp = truck.vel.length();
-    var back = 15.5 + sp * 0.06;
-    var high = 6.6 + sp * 0.014;
+    var back = 16.5 + sp * 0.06;
+    var high = 8.4 + sp * 0.016;
     if (!truck.grounded) { back += 3.6; high += 1.4; }
     camPos.copy(truck.pos)
       .addScaledVector(truck.fwd, -back)
@@ -1145,8 +1145,8 @@
     camera.position.lerp(camPos, 1 - Math.exp(-9 * dt));
 
     camLook.copy(truck.pos)
-      .addScaledVector(truck.fwd, 9)
-      .addScaledVector(truck.up, 2.2);
+      .addScaledVector(truck.fwd, 11)
+      .addScaledVector(truck.up, 3.6);
     camera.up.copy(camUp);
     camera.lookAt(camLook);
 
