@@ -961,7 +961,11 @@
       tmpV2.set(ct, st, 0).multiplyScalar(G);
       var nDot = tmpV2.dot(truck.up.clone().multiplyScalar(-1));
       var slope = tmpV2.clone().addScaledVector(truck.up, -tmpV2.dot(truck.up));
-      truck.vel.addScaledVector(slope, dt * 1.0);
+      // cap the pull. an unclamped gradient turns a cliff edge into a wall and
+      // stops the truck dead a metre before the jump it was aiming at.
+      var sm = slope.length();
+      if (sm > 7.5) slope.multiplyScalar(7.5 / sm);
+      truck.vel.addScaledVector(slope, dt);
 
       var along = truck.vel.dot(truck.fwd);
       var lat = truck.vel.dot(truck.right);
